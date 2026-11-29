@@ -6,12 +6,42 @@ using Xunit;
 
 namespace DateTimeExtensionsTests;
 
-public class DateTimeExtensionsTests
+public class DateExtensionsTests
 {
     #region Public Methods
 
     [Fact]
-    public void BitmaskSingleBit()
+    public void GetDates_BitmaskWithEnd_ReturnsDatesUpToEnd()
+    {
+        const string bits = "1000000";
+
+        var start = new DateTime(2020, 1, 6);
+
+        var dates = bits.GetDates(start, start.AddDays(13)).ToArray();
+
+        Assert.Equal(2, dates.Length);
+    }
+
+    [Fact]
+    public void GetDates_BitmaskWithoutEnd_ReturnsOneWeekOrSingleDate()
+    {
+        var start = new DateTime(2020, 1, 6);
+
+        const string bits7 = "1111111";
+
+        var dates7 = bits7.GetDates(start, default).ToArray();
+
+        Assert.Equal(7, dates7.Length);
+
+        const string bits1 = "0001000";
+
+        var dates1 = bits1.GetDates(start, default).ToArray();
+
+        Assert.Single(dates1);
+    }
+
+    [Fact]
+    public void GetDates_BitmaskWithStartOnly_ReturnsSingleDateOrEmpty()
     {
         const string singleNoneBit = "F";
         const string singleBit = "T";
@@ -45,37 +75,7 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void BitmaskWithEnd()
-    {
-        const string bits = "1000000";
-
-        var start = new DateTime(2020, 1, 6);
-
-        var dates = bits.GetDates(start, start.AddDays(13)).ToArray();
-
-        Assert.Equal(2, dates.Length);
-    }
-
-    [Fact]
-    public void BitmaskWithoutEnd()
-    {
-        var start = new DateTime(2020, 1, 6);
-
-        const string bits7 = "1111111";
-
-        var dates7 = bits7.GetDates(start, default).ToArray();
-
-        Assert.Equal(7, dates7.Length);
-
-        const string bits1 = "0001000";
-
-        var dates1 = bits1.GetDates(start, default).ToArray();
-
-        Assert.Single(dates1);
-    }
-
-    [Fact]
-    public void BitmaskWithTimeOfDay()
+    public void GetDates_BitmaskWithTimeOfDay_ReturnsDatesWithoutTime()
     {
         // Start has a time component, end is a pure date on the last relevant day
         var start = new DateTime(2020, 1, 10, 10, 0, 0);
@@ -87,95 +87,19 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void CycleDatesKeepKindOfInput()
+    public void GetDates_BordersWithTimeOfDay_ReturnsDates()
     {
-        var cycle = new DateTime[] { new(2020, 1, 10), new(2020, 1, 16) };
+        // The last day must not get lost because its time of day is earlier than the start's
+        var from = new DateTime(2020, 1, 10, 10, 0, 0);
+        var to = new DateTime(2020, 1, 12, 8, 0, 0);
 
-        var utc = new DateTime(2020, 1, 24, 10, 0, 0, DateTimeKind.Utc);
+        var result = from.GetDates(to).ToArray();
 
-        var moved = utc.MoveInPeriod(cycle);
-
-        Assert.Equal(new DateTime(2020, 1, 17, 10, 0, 0), moved);
-        Assert.Equal(DateTimeKind.Utc, moved.Kind);
+        Assert.Equal(new DateTime[] { new(2020, 1, 10), new(2020, 1, 11), new(2020, 1, 12) }, result);
     }
 
     [Fact]
-    public void CycleDatesMultiDay()
-    {
-        var cycle = new DateTime[] { new(2020, 1, 10), new(2020, 1, 16) };
-
-        var inPeriod = new DateTime(2020, 1, 12).MoveInPeriod(cycle);
-        Assert.True(inPeriod == new DateTime(2020, 1, 12));
-
-        var atBorderRight = new DateTime(2020, 1, 17).MoveInPeriod(cycle);
-        Assert.True(atBorderRight == new DateTime(2020, 1, 10));
-
-        var atBorderLeft = new DateTime(2020, 1, 9).MoveInPeriod(cycle);
-        Assert.True(atBorderLeft == new DateTime(2020, 1, 16));
-
-        var leftToPeriod = new DateTime(2020, 1, 2).MoveInPeriod(cycle, false);
-        Assert.True(leftToPeriod == new DateTime(2020, 1, 9));
-
-        var leftToCycle = new DateTime(2020, 1, 2).MoveInPeriod(cycle, true);
-        Assert.True(leftToCycle == new DateTime(2020, 1, 16));
-
-        var rightToPeriod = new DateTime(2020, 1, 24).MoveInPeriod(cycle, false);
-        Assert.True(rightToPeriod == new DateTime(2020, 1, 17));
-
-        var rightToCycle = new DateTime(2020, 1, 24).MoveInPeriod(cycle, true);
-        Assert.True(rightToCycle == new DateTime(2020, 1, 10));
-    }
-
-    [Fact]
-    public void CycleDatesOfSequence()
-    {
-        var cycle = new DateTime[] { new(2020, 1, 10), new(2020, 1, 16) };
-
-        var dates = new DateTime[] { new(2020, 1, 2), new(2020, 1, 12), new(2020, 1, 24) };
-
-        var moved = dates.MoveInPeriod(cycle, true).ToArray();
-
-        Assert.Equal(new DateTime[] { new(2020, 1, 16), new(2020, 1, 12), new(2020, 1, 10) }, moved);
-    }
-
-    [Fact]
-    public void CycleDatesOfSequenceWithoutPeriod()
-    {
-        var dates = new DateTime[] { new(2020, 1, 2), new(2020, 1, 12) };
-
-        Assert.Equal(dates, dates.MoveInPeriod(period: null).ToArray());
-        Assert.Equal(dates, dates.MoveInPeriod([]).ToArray());
-    }
-
-    [Fact]
-    public void CycleDatesSingleDay()
-    {
-        var cycle = new DateTime[] { new(2020, 1, 10) };
-
-        var inPeriod = new DateTime(2020, 1, 10).MoveInPeriod(cycle);
-        Assert.True(inPeriod == new DateTime(2020, 1, 10));
-
-        var outPeriod = new DateTime(2020, 1, 12).MoveInPeriod(cycle);
-        Assert.True(outPeriod == new DateTime(2020, 1, 10));
-    }
-
-    [Theory]
-    [InlineData("2020-01-16 12:00", false, "2020-01-16 12:00")] // inside last day of period
-    [InlineData("2020-01-10 08:00", false, "2020-01-10 08:00")] // inside first day of period
-    [InlineData("2020-01-09 23:00", false, "2020-01-16 23:00")] // one hour before period
-    [InlineData("2020-01-17 01:00", false, "2020-01-10 01:00")] // one hour after period
-    [InlineData("2020-01-02 12:00", true, "2020-01-16 12:00")]
-    public void CycleDatesWithTimeOfDay(string input, bool isCyclic, string expected)
-    {
-        var cycle = new DateTime[] { new(2020, 1, 10), new(2020, 1, 16) };
-
-        var actual = Parse(input).MoveInPeriod(cycle, isCyclic);
-
-        Assert.Equal(Parse(expected), actual);
-    }
-
-    [Fact]
-    public void GetDatesFromDatesString()
+    public void GetDates_DatesString_ReturnsAllDates()
     {
         const string test = "2020-01-10,2020-01-12>2020-01-14,2020-01-16";
 
@@ -185,7 +109,7 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void GetDatesFromEmptyString()
+    public void GetDates_EmptyString_ReturnsEmpty()
     {
         const string test = "  ";
 
@@ -195,7 +119,37 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void GetDatesFromOverlappingSections()
+    public void GetDates_FromToSeparatorAsSeparator_ThrowsArgumentException()
+    {
+        const string test = "2020-01-10;2020-01-12>2020-01-14;2020-01-16";
+
+        Assert.Throws<ArgumentException>(() => test.GetDates(">"));
+    }
+
+    [Theory]
+    [InlineData((string)null)]
+    [InlineData("")]
+    public void GetDates_MissingSeparator_ThrowsArgumentException(string separator)
+    {
+        // Otherwise string.Split would fall back to whitespace and break values with a time of day
+        const string test = "2020-01-10";
+
+        Assert.ThrowsAny<ArgumentException>(() => test.GetDates(separator));
+        Assert.ThrowsAny<ArgumentException>(() => test.GetPeriods(separator));
+    }
+
+    [Fact]
+    public void GetDates_OtherSeparator_ReturnsAllDates()
+    {
+        const string test = "2020-01-10;2020-01-12>2020-01-14;2020-01-16";
+
+        var dates = test.GetDates(";");
+
+        Assert.Equal(5, dates.Count());
+    }
+
+    [Fact]
+    public void GetDates_OverlappingSections_ReturnsDistinctDates()
     {
         const string test = "2020-01-10,2020-01-10,2020-01-09>2020-01-10";
 
@@ -205,7 +159,7 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void GetDatesFromPeriodsString()
+    public void GetDates_PeriodsString_ReturnsAllDates()
     {
         const string test = "2020-01-10,xxx,2020-01-12 18:00>2020-01-14 10:00,,2020-01-16";
 
@@ -215,17 +169,15 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void GetDatesFromWrongFormat()
+    public void GetDates_ReversedBorders_ReturnsOrderedDates()
     {
-        const string test = "2020-02-31,2020-02-32";
+        var result = new DateTime(2020, 1, 12).GetDates(new DateTime(2020, 1, 10)).ToArray();
 
-        var dates = test.GetDates();
-
-        Assert.False(dates.Any());
+        Assert.Equal(new DateTime[] { new(2020, 1, 10), new(2020, 1, 11), new(2020, 1, 12) }, result);
     }
 
     [Fact]
-    public void GetDatesUpToMaxValueDoesNotOverflow()
+    public void GetDates_UpToMaxValue_DoesNotOverflow()
     {
         var to = DateTime.MaxValue;
         var from = to.Date.AddDays(-1);
@@ -236,7 +188,7 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void GetDatesWithDaysOfWeek()
+    public void GetDates_WithDaysOfWeek_ReturnsMatchingDays()
     {
         var daysOfWeek = new DayOfWeek[] { DayOfWeek.Friday, DayOfWeek.Tuesday };
 
@@ -252,20 +204,8 @@ public class DateTimeExtensionsTests
             result);
     }
 
-    [Theory]
-    [InlineData((string)null)]
-    [InlineData("")]
-    public void GetDatesWithMissingSeparator(string separator)
-    {
-        // Otherwise string.Split would fall back to whitespace and break values with a time of day
-        const string test = "2020-01-10";
-
-        Assert.ThrowsAny<ArgumentException>(() => test.GetDates(separator));
-        Assert.ThrowsAny<ArgumentException>(() => test.GetPeriods(separator));
-    }
-
     [Fact]
-    public void GetDatesWithoutDaysOfWeek()
+    public void GetDates_WithoutDaysOfWeek_ReturnsAllDays()
     {
         var daysOfWeek = Array.Empty<DayOfWeek>();
 
@@ -278,27 +218,17 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void GetDatesWithReversedBorders()
+    public void GetDates_WrongFormat_ReturnsEmpty()
     {
-        var result = new DateTime(2020, 1, 12).GetDates(new DateTime(2020, 1, 10)).ToArray();
+        const string test = "2020-02-31,2020-02-32";
 
-        Assert.Equal(new DateTime[] { new(2020, 1, 10), new(2020, 1, 11), new(2020, 1, 12) }, result);
+        var dates = test.GetDates();
+
+        Assert.False(dates.Any());
     }
 
     [Fact]
-    public void GetDatesWithTimeOfDay()
-    {
-        // The last day must not get lost because its time of day is earlier than the start's
-        var from = new DateTime(2020, 1, 10, 10, 0, 0);
-        var to = new DateTime(2020, 1, 12, 8, 0, 0);
-
-        var result = from.GetDates(to).ToArray();
-
-        Assert.Equal(new DateTime[] { new(2020, 1, 10), new(2020, 1, 11), new(2020, 1, 12) }, result);
-    }
-
-    [Fact]
-    public void GetMultipleDatesFromStringWithWrongOrder()
+    public void GetDates_WrongOrder_ThrowsFormatException()
     {
         const string test = "2020-01-10,2020-01-14>2020-01-12,2020-01-16";
 
@@ -306,25 +236,7 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void GetMultipleDatesWithFromToSeparator()
-    {
-        const string test = "2020-01-10;2020-01-12>2020-01-14;2020-01-16";
-
-        Assert.Throws<ArgumentException>(() => test.GetDates(">"));
-    }
-
-    [Fact]
-    public void GetMultipleDatesWithOtherSeparator()
-    {
-        const string test = "2020-01-10;2020-01-12>2020-01-14;2020-01-16";
-
-        var dates = test.GetDates(";");
-
-        Assert.Equal(5, dates.Count());
-    }
-
-    [Fact]
-    public void GetNext()
+    public void GetNext_EachDayOfWeek_ReturnsNextMatchingDay()
     {
         Assert.Equal(DayOfWeek.Monday, DateTime.Today.GetNext(DayOfWeek.Monday).DayOfWeek);
         Assert.True(DateTime.Today.GetNext(DayOfWeek.Monday) >= DateTime.Today);
@@ -353,13 +265,21 @@ public class DateTimeExtensionsTests
     [InlineData(DayOfWeek.Wednesday, "2020-01-01")]
     [InlineData(DayOfWeek.Friday, "2020-01-03")]
     [InlineData(DayOfWeek.Tuesday, "2020-01-07")]
-    public void GetNextFromFixedDate(DayOfWeek day, string expected)
+    public void GetNext_FixedDate_ReturnsExpectedDate(DayOfWeek day, string expected)
     {
         Assert.Equal(Parse(expected), new DateTime(2020, 1, 1).GetNext(day));
     }
 
     [Fact]
-    public void GetPeriods()
+    public void GetPeriods_FromToSeparatorAsSeparator_ThrowsArgumentException()
+    {
+        const string test = "2020-01-10;2020-01-12>2020-01-14";
+
+        Assert.Throws<ArgumentException>(() => test.GetPeriods(">"));
+    }
+
+    [Fact]
+    public void GetPeriods_PeriodsString_ReturnsAllPeriods()
     {
         const string test = "2020-01-10,xxx,2020-01-12 18:00>2020-01-14 10:00,,2020-01-16";
 
@@ -384,15 +304,7 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void GetPeriodsWithFromToSeparator()
-    {
-        const string test = "2020-01-10;2020-01-12>2020-01-14";
-
-        Assert.Throws<ArgumentException>(() => test.GetPeriods(">"));
-    }
-
-    [Fact]
-    public void GetPeriodsWithSingleValueWithTimeOfDay()
+    public void GetPeriods_SingleValueWithTimeOfDay_ReturnsPeriodToEndOfDay()
     {
         // A single value covers the rest of its own day and must not spill into the next day
         var (From, To) = "2020-01-12 18:00".GetPeriods().Single();
@@ -402,7 +314,7 @@ public class DateTimeExtensionsTests
     }
 
     [Fact]
-    public void GetPrevious()
+    public void GetPrevious_EachDayOfWeek_ReturnsPreviousMatchingDay()
     {
         Assert.Equal(DayOfWeek.Monday, DateTime.Today.GetPrevious(DayOfWeek.Monday).DayOfWeek);
         Assert.True(DateTime.Today.GetPrevious(DayOfWeek.Monday) <= DateTime.Today);
@@ -431,13 +343,101 @@ public class DateTimeExtensionsTests
     [InlineData(DayOfWeek.Wednesday, "2020-01-01")]
     [InlineData(DayOfWeek.Monday, "2019-12-30")]
     [InlineData(DayOfWeek.Thursday, "2019-12-26")]
-    public void GetPreviousFromFixedDate(DayOfWeek day, string expected)
+    public void GetPrevious_FixedDate_ReturnsExpectedDate(DayOfWeek day, string expected)
     {
         Assert.Equal(Parse(expected), new DateTime(2020, 1, 1).GetPrevious(day));
     }
 
     [Fact]
-    public void ShiftedDates()
+    public void MoveInPeriod_CyclicDate_KeepsKindOfInput()
+    {
+        var cycle = new DateTime[] { new(2020, 1, 10), new(2020, 1, 16) };
+
+        var utc = new DateTime(2020, 1, 24, 10, 0, 0, DateTimeKind.Utc);
+
+        var moved = utc.MoveInPeriod(cycle);
+
+        Assert.Equal(new DateTime(2020, 1, 17, 10, 0, 0), moved);
+        Assert.Equal(DateTimeKind.Utc, moved.Kind);
+    }
+
+    [Fact]
+    public void MoveInPeriod_MultiDayPeriod_MovesIntoPeriod()
+    {
+        var cycle = new DateTime[] { new(2020, 1, 10), new(2020, 1, 16) };
+
+        var inPeriod = new DateTime(2020, 1, 12).MoveInPeriod(cycle);
+        Assert.True(inPeriod == new DateTime(2020, 1, 12));
+
+        var atBorderRight = new DateTime(2020, 1, 17).MoveInPeriod(cycle);
+        Assert.True(atBorderRight == new DateTime(2020, 1, 10));
+
+        var atBorderLeft = new DateTime(2020, 1, 9).MoveInPeriod(cycle);
+        Assert.True(atBorderLeft == new DateTime(2020, 1, 16));
+
+        var leftToPeriod = new DateTime(2020, 1, 2).MoveInPeriod(cycle, false);
+        Assert.True(leftToPeriod == new DateTime(2020, 1, 9));
+
+        var leftToCycle = new DateTime(2020, 1, 2).MoveInPeriod(cycle, true);
+        Assert.True(leftToCycle == new DateTime(2020, 1, 16));
+
+        var rightToPeriod = new DateTime(2020, 1, 24).MoveInPeriod(cycle, false);
+        Assert.True(rightToPeriod == new DateTime(2020, 1, 17));
+
+        var rightToCycle = new DateTime(2020, 1, 24).MoveInPeriod(cycle, true);
+        Assert.True(rightToCycle == new DateTime(2020, 1, 10));
+    }
+
+    [Fact]
+    public void MoveInPeriod_SequenceWithoutPeriod_ReturnsInput()
+    {
+        var dates = new DateTime[] { new(2020, 1, 2), new(2020, 1, 12) };
+
+        Assert.Equal(dates, dates.MoveInPeriod(period: null).ToArray());
+        Assert.Equal(dates, dates.MoveInPeriod([]).ToArray());
+    }
+
+    [Fact]
+    public void MoveInPeriod_Sequence_MovesEachDate()
+    {
+        var cycle = new DateTime[] { new(2020, 1, 10), new(2020, 1, 16) };
+
+        var dates = new DateTime[] { new(2020, 1, 2), new(2020, 1, 12), new(2020, 1, 24) };
+
+        var moved = dates.MoveInPeriod(cycle, true).ToArray();
+
+        Assert.Equal(new DateTime[] { new(2020, 1, 16), new(2020, 1, 12), new(2020, 1, 10) }, moved);
+    }
+
+    [Fact]
+    public void MoveInPeriod_SingleDayPeriod_ReturnsPeriodDay()
+    {
+        var cycle = new DateTime[] { new(2020, 1, 10) };
+
+        var inPeriod = new DateTime(2020, 1, 10).MoveInPeriod(cycle);
+        Assert.True(inPeriod == new DateTime(2020, 1, 10));
+
+        var outPeriod = new DateTime(2020, 1, 12).MoveInPeriod(cycle);
+        Assert.True(outPeriod == new DateTime(2020, 1, 10));
+    }
+
+    [Theory]
+    [InlineData("2020-01-16 12:00", false, "2020-01-16 12:00")] // inside last day of period
+    [InlineData("2020-01-10 08:00", false, "2020-01-10 08:00")] // inside first day of period
+    [InlineData("2020-01-09 23:00", false, "2020-01-16 23:00")] // one hour before period
+    [InlineData("2020-01-17 01:00", false, "2020-01-10 01:00")] // one hour after period
+    [InlineData("2020-01-02 12:00", true, "2020-01-16 12:00")]
+    public void MoveInPeriod_TimeOfDay_ReturnsExpectedDate(string input, bool isCyclic, string expected)
+    {
+        var cycle = new DateTime[] { new(2020, 1, 10), new(2020, 1, 16) };
+
+        var actual = Parse(input).MoveInPeriod(cycle, isCyclic);
+
+        Assert.Equal(Parse(expected), actual);
+    }
+
+    [Fact]
+    public void Shift_Dates_ShiftsEachDate()
     {
         var givens = new DateTime[] { new(2020, 1, 10), new(2020, 1, 16) };
 

@@ -9,24 +9,26 @@ public class TimeSpanExtensionsTests
 {
     #region Public Methods
 
-    [Fact]
-    public void GetTimespanWithAM()
+    [Theory]
+    [InlineData("12:02:30 AM", 0, 2, 30)]
+    [InlineData("12:02:30 PM", 12, 2, 30)]
+    [InlineData("1:15 p.m.", 13, 15, 0)]
+    [InlineData("0115PM", 13, 15, 0)]
+    [InlineData("23:15", 23, 15, 0)]
+    [InlineData(" 13:20 ", 13, 20, 0)] // surrounding whitespace
+    [InlineData("25:30", 25, 30, 0)] // service days beyond midnight
+    [InlineData("1.5", 36, 0, 0)] // fraction of a day
+    [InlineData("1.06:00", 30, 0, 0)] // day prefix
+    [InlineData("06:00[+1]", 30, 0, 0)] // day suffix
+    public void ToTimeSpan_ClockFormats_ReturnsExpectedTime(string input, int hours, int minutes, int seconds)
     {
-        const string time1 = "12:02:30 AM";
-        var result1 = time1.ToTimeSpan();
-        Assert.Equal(0, result1.Value.Hours);
-        Assert.Equal(2, result1.Value.Minutes);
-        Assert.Equal(30, result1.Value.Seconds);
+        var expected = new TimeSpan(hours, minutes, seconds);
 
-        const string time2 = "12:02:30 PM";
-        var result2 = time2.ToTimeSpan();
-        Assert.Equal(12, result2.Value.Hours);
-        Assert.Equal(2, result2.Value.Minutes);
-        Assert.Equal(30, result2.Value.Seconds);
+        Assert.Equal(expected, input.ToTimeSpan());
     }
 
     [Fact]
-    public void GetTimespanWithComma()
+    public void ToTimeSpan_CommaAsDecimalSeparator_ReturnsDayFraction()
     {
         // Culture data is missing in invariant globalization mode (e.g. slim containers)
         Assert.SkipWhen(
@@ -57,7 +59,7 @@ public class TimeSpanExtensionsTests
     }
 
     [Fact]
-    public void GetTimespanWithDelimiters()
+    public void ToTimeSpan_CustomDelimiters_ReturnsTime()
     {
         const string time1 = "10.05.18";
         var result1 = time1.ToTimeSpan(".");
@@ -73,7 +75,65 @@ public class TimeSpanExtensionsTests
     }
 
     [Fact]
-    public void GetTimespanWithoutDelimiters()
+    public void ToTimeSpan_DelimitersAndMeridiem_ReturnsTime()
+    {
+        Assert.Equal(new TimeSpan(22, 5, 18), "10.05.18 PM".ToTimeSpan("."));
+    }
+
+    [Fact]
+    public void ToTimeSpan_DelimitersWithDot_IsNotDayFraction()
+    {
+        // Without delimiters "10.05" would be a number, with them it is a time
+        Assert.Equal(new TimeSpan(10, 5, 0), "10.05".ToTimeSpan("."));
+    }
+
+    [Theory]
+    [InlineData("13:00 PM")]
+    [InlineData("0:30 AM")]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("2020-01-10")] // no embedded time
+    [InlineData("123456789")] // too long
+    [InlineData("1234567")] // too long
+    [InlineData("12:75")] // minutes out of range
+    [InlineData("12:30:61")] // seconds out of range
+    [InlineData("NaN")]
+    [InlineData("Infinity")]
+    [InlineData("-0.25")]
+    [InlineData("-1000000")]
+    [InlineData("3000000.5")] // beyond the OLE Automation range
+    [InlineData("١٢:٣٠")] // non ASCII digits
+    public void ToTimeSpan_InvalidInput_ReturnsNull(string input)
+    {
+        Assert.Null(input.ToTimeSpan());
+    }
+
+    [Fact]
+    public void ToTimeSpan_Meridiem_ReturnsTwentyFourHourTime()
+    {
+        const string time1 = "12:02:30 AM";
+        var result1 = time1.ToTimeSpan();
+        Assert.Equal(0, result1.Value.Hours);
+        Assert.Equal(2, result1.Value.Minutes);
+        Assert.Equal(30, result1.Value.Seconds);
+
+        const string time2 = "12:02:30 PM";
+        var result2 = time2.ToTimeSpan();
+        Assert.Equal(12, result2.Value.Hours);
+        Assert.Equal(2, result2.Value.Minutes);
+        Assert.Equal(30, result2.Value.Seconds);
+    }
+
+    [Fact]
+    public void ToTimeSpan_SpecialCharactersInDelimiters_ReturnsTimeOrNull()
+    {
+        // A '-' inside the delimiters must not form a character range
+        Assert.Equal(new TimeSpan(10, 5, 0), "10-05".ToTimeSpan(".-:"));
+        Assert.Null("1005".ToTimeSpan(".-:"));
+    }
+
+    [Fact]
+    public void ToTimeSpan_WithoutDelimiters_ReturnsTime()
     {
         const string time1 = "100518";
         var result1 = time1.ToTimeSpan();
@@ -98,66 +158,6 @@ public class TimeSpanExtensionsTests
         Assert.Equal(22, result4.Value.Hours);
         Assert.Equal(55, result4.Value.Minutes);
         Assert.Equal(0, result4.Value.Seconds);
-    }
-
-    [Theory]
-    [InlineData("12:02:30 AM", 0, 2, 30)]
-    [InlineData("12:02:30 PM", 12, 2, 30)]
-    [InlineData("1:15 p.m.", 13, 15, 0)]
-    [InlineData("0115PM", 13, 15, 0)]
-    [InlineData("23:15", 23, 15, 0)]
-    [InlineData(" 13:20 ", 13, 20, 0)] // surrounding whitespace
-    [InlineData("25:30", 25, 30, 0)] // service days beyond midnight
-    [InlineData("1.5", 36, 0, 0)] // fraction of a day
-    [InlineData("1.06:00", 30, 0, 0)] // day prefix
-    [InlineData("06:00[+1]", 30, 0, 0)] // day suffix
-    public void ToTimeSpanParsesClockFormats(string input, int hours, int minutes, int seconds)
-    {
-        var expected = new TimeSpan(hours, minutes, seconds);
-
-        Assert.Equal(expected, input.ToTimeSpan());
-    }
-
-    [Theory]
-    [InlineData("13:00 PM")]
-    [InlineData("0:30 AM")]
-    [InlineData("")]
-    [InlineData("abc")]
-    [InlineData("2020-01-10")] // no embedded time
-    [InlineData("123456789")] // too long
-    [InlineData("1234567")] // too long
-    [InlineData("12:75")] // minutes out of range
-    [InlineData("12:30:61")] // seconds out of range
-    [InlineData("NaN")]
-    [InlineData("Infinity")]
-    [InlineData("-0.25")]
-    [InlineData("-1000000")]
-    [InlineData("3000000.5")] // beyond the OLE Automation range
-    [InlineData("١٢:٣٠")] // non ASCII digits
-    public void ToTimeSpanRejectsInvalidInput(string input)
-    {
-        Assert.Null(input.ToTimeSpan());
-    }
-
-    [Fact]
-    public void ToTimeSpanWithDelimitersAndMeridiem()
-    {
-        Assert.Equal(new TimeSpan(22, 5, 18), "10.05.18 PM".ToTimeSpan("."));
-    }
-
-    [Fact]
-    public void ToTimeSpanWithDelimitersIsNoDayFraction()
-    {
-        // Without delimiters "10.05" would be a number, with them it is a time
-        Assert.Equal(new TimeSpan(10, 5, 0), "10.05".ToTimeSpan("."));
-    }
-
-    [Fact]
-    public void ToTimeSpanWithSpecialCharactersInDelimiters()
-    {
-        // A '-' inside the delimiters must not form a character range
-        Assert.Equal(new TimeSpan(10, 5, 0), "10-05".ToTimeSpan(".-:"));
-        Assert.Null("1005".ToTimeSpan(".-:"));
     }
 
     #endregion Public Methods

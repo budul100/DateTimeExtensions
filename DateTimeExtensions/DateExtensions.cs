@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace DateTimeExtensions;
 
-public static class DateTimeExtensions
+public static class DateExtensions
 {
     #region Public Fields
 

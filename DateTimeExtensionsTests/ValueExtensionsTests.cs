@@ -8,54 +8,23 @@ public class ValueExtensionsTests
 {
     #region Public Methods
 
-    [Theory]
-    [InlineData("1")]
-    [InlineData("101")]
-    [InlineData("0001000")]
-    public void BitmaskRoundtrip(string bitmask)
-    {
-        // The length overload is required, otherwise trailing negative bits are lost
-        var result = bitmask.GetBits().ToBitmask(
-            length: bitmask.Length);
-
-        Assert.Equal(bitmask, result);
-    }
-
     [Fact]
-    public void BitmaskWithoutPositiveBitsIsEmpty()
+    public void ToBitmask_BitsOutOfRange_AreIgnored()
     {
-        Assert.Equal(string.Empty, "0000000".GetBits().ToBitmask(length: 7));
-        Assert.Null("0000000".GetBits().ToBitmask(length: 7, defaultOnEmpty: true));
+        Assert.Equal("0101", new[] { -1, 1, 3, 9 }.ToBitmask(length: 4));
     }
 
     [Theory]
     [InlineData(new[] { 0 }, "1")]
     [InlineData(new[] { 0, 2 }, "101")]
     [InlineData(new[] { 3 }, "0001")]
-    public void GetBitmaskFromBits(int[] bits, string expected)
+    public void ToBitmask_Bits_ReturnsBitmask(int[] bits, string expected)
     {
         Assert.Equal(expected, bits.ToBitmask());
     }
 
     [Fact]
-    public void GetBitmaskFromBitsIgnoresOutOfRange()
-    {
-        Assert.Equal("0101", new[] { -1, 1, 3, 9 }.ToBitmask(length: 4));
-    }
-
-    [Fact]
-    public void GetBitmaskFromDates()
-    {
-        var dates = new DateTime[] { DateTime.Today, DateTime.Today.AddDays(2) };
-        var result = dates.ToBitmask(
-            positiveBit: 'Y',
-            negativeBit: 'N');
-
-        Assert.Equal("YNY", result);
-    }
-
-    [Fact]
-    public void GetBitmaskFromDatesWithBorders()
+    public void ToBitmask_DatesWithBorders_ReturnsBitmaskForRange()
     {
         var dates = new DateTime[] { new(2020, 1, 10), new(2020, 1, 20) };
 
@@ -71,7 +40,7 @@ public class ValueExtensionsTests
     }
 
     [Fact]
-    public void GetBitmaskFromDatesWithTimeOfDay()
+    public void ToBitmask_DatesWithTimeOfDay_IgnoresTime()
     {
         var dates = new DateTime[] { new(2020, 1, 10, 10, 0, 0), new(2020, 1, 12, 8, 0, 0) };
 
@@ -83,15 +52,18 @@ public class ValueExtensionsTests
     }
 
     [Fact]
-    public void GetBitmaskFromUnorderedDuplicateDates()
+    public void ToBitmask_Dates_ReturnsBitmask()
     {
-        var dates = new DateTime[] { new(2020, 1, 12), new(2020, 1, 10), new(2020, 1, 12) };
+        var dates = new DateTime[] { DateTime.Today, DateTime.Today.AddDays(2) };
+        var result = dates.ToBitmask(
+            positiveBit: 'Y',
+            negativeBit: 'N');
 
-        Assert.Equal("101", dates.ToBitmask());
+        Assert.Equal("YNY", result);
     }
 
     [Fact]
-    public void GetEmptyBitmask()
+    public void ToBitmask_NoDates_ReturnsEmptyOrDefault()
     {
         var dates = Array.Empty<DateTime>();
         var resultWoDefault = dates.ToBitmask();
@@ -102,7 +74,35 @@ public class ValueExtensionsTests
     }
 
     [Fact]
-    public void ToTimeStringFormatsSignAndDays()
+    public void ToBitmask_NoPositiveBits_ReturnsEmptyOrNull()
+    {
+        Assert.Equal(string.Empty, "0000000".GetBits().ToBitmask(length: 7));
+        Assert.Null("0000000".GetBits().ToBitmask(length: 7, defaultOnEmpty: true));
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("101")]
+    [InlineData("0001000")]
+    public void ToBitmask_RoundtripFromBits_ReturnsInput(string bitmask)
+    {
+        // The length overload is required, otherwise trailing negative bits are lost
+        var result = bitmask.GetBits().ToBitmask(
+            length: bitmask.Length);
+
+        Assert.Equal(bitmask, result);
+    }
+
+    [Fact]
+    public void ToBitmask_UnorderedDuplicateDates_ReturnsBitmask()
+    {
+        var dates = new DateTime[] { new(2020, 1, 12), new(2020, 1, 10), new(2020, 1, 12) };
+
+        Assert.Equal("101", dates.ToBitmask());
+    }
+
+    [Fact]
+    public void ToTimeString_SignAndDays_FormatsTime()
     {
         Assert.Equal("00:30:00", TimeSpan.FromMinutes(30).ToTimeString());
         Assert.Equal("-00:30:00", TimeSpan.FromMinutes(-30).ToTimeString());
@@ -116,7 +116,7 @@ public class ValueExtensionsTests
     }
 
     [Fact]
-    public void ToTimeStringWithStandardFormatHasSingleSign()
+    public void ToTimeString_StandardFormat_HasSingleSign()
     {
         // Standard formats emit the sign themselves
         Assert.Equal("-00:30:00", TimeSpan.FromMinutes(-30).ToTimeString("c"));
