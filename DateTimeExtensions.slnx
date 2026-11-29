@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Additionals/">
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="DateTimeExtensions/DateTimeExtensions.csproj" />
+  <Project Path="DateTimeExtensionsTests/DateTimeExtensionsTests.csproj" />
+</Solution>
