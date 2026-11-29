@@ -1,7 +1,6 @@
 # DateTimeExtensions
 
-[![NuGet](https://img.shields.io/nuget/v/budul.DateTimeExtensions.svg)](https://www.nuget.org/packages/budul.DateTimeExtensions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![NuGet](https://img.shields.io/nuget/v/budul.DateTimeExtensions.svg)](https://www.nuget.org/packages/budul.DateTimeExtensions) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Extension methods for parsing, generating and transforming date and time data, with a focus on
 operating calendars: date lists and periods from strings, day bitmasks, moving dates into periods
@@ -9,23 +8,11 @@ and tolerant time parsing.
 
 ## Installation
 
-```
+```powershell
 dotnet add package budul.DateTimeExtensions
 ```
 
 Targets `net10.0`.
-
-### Upgrading to 2.0
-
-* The package targets `net10.0` only, `netstandard2.0`, `netstandard2.1`, `net8.0` and `net9.0` are no longer supported. Stay on 1.x for those.
-* `GetDates(from, to, daysOfWeek)` returns dates without time of day. The last day is no longer lost if its time of day is earlier than the one of `from`.
-* `GetDates` and `GetPeriods` throw an `ArgumentException` for a `null` or empty separator.
-* `GetDates` from a string no longer returns duplicates for overlapping sections.
-* A single value with time of day in `GetPeriods` ends at the end of its own day instead of the following day.
-* `ToTimeSpan` only accepts inputs which are completely a time. Minutes and seconds must be below 60, and inputs like `2020-01-10` or `123456789` return `null`.
-* `ToTimeSpan` with delimiters never interprets the input as fraction of a day. Non-finite, negative and out of range numbers return `null` instead of throwing.
-* `MoveInPeriod` keeps the `DateTimeKind` of the input.
-* `ToTimeString` no longer doubles the sign for standard formats like `"c"`.
 
 ## Overview
 
@@ -159,6 +146,27 @@ new TimeSpan(1, 1, 10, 0).ToTimeString();             // "01:10:00"
 new TimeSpan(1, 1, 10, 0).ToTotalTimeString();        // "25:10:00"
 ```
 
+## Migration to 2.0
+
+- The package targets `net10.0` only, `netstandard2.0`, `netstandard2.1`, `net8.0` and `net9.0` are no longer supported. Stay on 1.x for those.
+- `GetDates(from, to, daysOfWeek)` returns dates without time of day. The last day is no longer lost if its time of day is earlier than the one of `from`.
+- `GetDates` and `GetPeriods` throw an `ArgumentException` for a `null` or empty separator.
+- `GetDates` from a string no longer returns duplicates for overlapping sections.
+- A single value with time of day in `GetPeriods` ends at the end of its own day instead of the following day.
+- `ToTimeSpan` only accepts inputs which are completely a time. Minutes and seconds must be below 60, and inputs like `2020-01-10` or `123456789` return `null`.
+- `ToTimeSpan` with delimiters never interprets the input as fraction of a day. Non-finite, negative and out of range numbers return `null` instead of throwing.
+- `MoveInPeriod` keeps the `DateTimeKind` of the input.
+- `ToTimeString` no longer doubles the sign for standard formats like `"c"`.
+
+## Build and test
+
+```powershell
+dotnet build
+dotnet test
+```
+
+The tests use xUnit.net v3 on Microsoft.Testing.Platform, the runner is configured in `global.json`.
+
 ## License
 
-[MIT](LICENSE)
+MIT, see [LICENSE](LICENSE).

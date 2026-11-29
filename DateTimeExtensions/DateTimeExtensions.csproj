@@ -1,59 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
-		<AssemblyName>DateTimeExtensions</AssemblyName>
-		<RootNamespace>DateTimeExtensions</RootNamespace>
-		<Version>2.1.0</Version>
-	</PropertyGroup>
+  <PropertyGroup>
+    <Version>2.1.0</Version>
+    <PackageId>budul.DateTimeExtensions</PackageId>
+    <Description>Extension methods for parsing, generating and transforming date and time data: date lists and periods from strings, day bitmasks, moving dates into periods and tolerant time parsing.</Description>
+    <PackageTags>datetime;timespan;date;time;parsing;bitmask;period;calendar</PackageTags>
+    <PackageProjectUrl>https://github.com/budul100/DateTimeExtensions</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/budul100/DateTimeExtensions</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
 
-	<!-- Trim and AOT analyzers, the library uses a source generated regex and no reflection -->
-	<PropertyGroup>
-		<IsAotCompatible>true</IsAotCompatible>
-	</PropertyGroup>
+  <!-- Trim and AOT analyzers, the library uses a source generated regex and no reflection -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
 
-	<!-- Package metadata -->
-	<PropertyGroup>
-		<PackageId>budul.DateTimeExtensions</PackageId>
-		<Authors>budul</Authors>
-		<Copyright>Copyright (c) budul</Copyright>
-		<Description>Extension methods for parsing, generating and transforming date and time data: date lists and periods from strings, day bitmasks, moving dates into periods and tolerant time parsing.</Description>
-		<PackageTags>datetime;timespan;date;time;parsing;bitmask;period;calendar</PackageTags>
-		<PackageLicenseExpression>MIT</PackageLicenseExpression>
-		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<PackageProjectUrl>https://github.com/budul100/DateTimeExtensions</PackageProjectUrl>
-		<PackageReleaseNotes>https://github.com/budul100/DateTimeExtensions/releases</PackageReleaseNotes>
-		<RepositoryUrl>https://github.com/budul100/DateTimeExtensions</RepositoryUrl>
-		<RepositoryType>git</RepositoryType>
-	</PropertyGroup>
+  <!-- Public methods have no XML docs yet, silence CS1591 until they do -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
 
-	<!-- Source Link and symbols (Source Link is built into the .NET 8+ SDK) -->
-	<PropertyGroup>
-		<PublishRepositoryUrl>true</PublishRepositoryUrl>
-		<EmbedUntrackedSources>true</EmbedUntrackedSources>
-		<IncludeSymbols>true</IncludeSymbols>
-		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
-	</PropertyGroup>
-
-	<!-- Deterministic paths for CI builds -->
-	<PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
-		<ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
-	</PropertyGroup>
-
-	<!-- No package by default -->
-	<PropertyGroup>
-		<GeneratePackageOnBuild>false</GeneratePackageOnBuild>
-	</PropertyGroup>
-
-	<!-- Package for release only -->
-	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
-		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-	</PropertyGroup>
-
-	<!-- Files from the repository root, shown on nuget.org and shipped with the package -->
-	<ItemGroup>
-		<None Include="..\README.md" Pack="true" PackagePath="\" Visible="false" />
-		<None Include="..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
-	</ItemGroup>
+  <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
 </Project>
