@@ -1,10 +1,9 @@
 using System;
 using System.Globalization;
 using System.Linq;
-using DateTimeExtensions;
 using Xunit;
 
-namespace DateTimeExtensionsTests;
+namespace DateTimeExtensions.Tests;
 
 public class DateExtensionsTests
 {
@@ -127,9 +126,9 @@ public class DateExtensionsTests
     }
 
     [Theory]
-    [InlineData((string)null)]
+    [InlineData(null)]
     [InlineData("")]
-    public void GetDates_MissingSeparator_ThrowsArgumentException(string separator)
+    public void GetDates_MissingSeparator_ThrowsArgumentException(string? separator)
     {
         // Otherwise string.Split would fall back to whitespace and break values with a time of day
         const string test = "2020-01-10";

@@ -1,8 +1,7 @@
 using System;
-using DateTimeExtensions;
 using Xunit;
 
-namespace DateTimeExtensionsTests;
+namespace DateTimeExtensions.Tests;
 
 public class ValueExtensionsTests
 {

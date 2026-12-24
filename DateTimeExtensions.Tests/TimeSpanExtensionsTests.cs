@@ -1,9 +1,8 @@
 using System;
 using System.Globalization;
-using DateTimeExtensions;
 using Xunit;
 
-namespace DateTimeExtensionsTests;
+namespace DateTimeExtensions.Tests;
 
 public class TimeSpanExtensionsTests
 {

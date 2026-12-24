@@ -86,7 +86,7 @@ public static class DateExtensions
         while (startDate <= endDate);
     }
 
-    public static IEnumerable<DateTime> GetDates(this string dates, string separator = ",")
+    public static IEnumerable<DateTime> GetDates(this string dates, string? separator = ",")
     {
         ValidateSeparator(separator);
 
@@ -116,7 +116,7 @@ public static class DateExtensions
         return start.AddDays(daysToAdd);
     }
 
-    public static IEnumerable<(DateTime From, DateTime To)> GetPeriods(this string dates, string separator = ",")
+    public static IEnumerable<(DateTime From, DateTime To)> GetPeriods(this string dates, string? separator = ",")
     {
         ValidateSeparator(separator);
 
@@ -462,7 +462,7 @@ public static class DateExtensions
         return found;
     }
 
-    private static void ValidateSeparator(string separator)
+    private static void ValidateSeparator(string? separator)
     {
         // A null or empty separator would make string.Split fall back to whitespace
         ArgumentException.ThrowIfNullOrEmpty(separator);

@@ -6,5 +6,5 @@
     <File Path="README.md" />
   </Folder>
   <Project Path="DateTimeExtensions/DateTimeExtensions.csproj" />
-  <Project Path="DateTimeExtensionsTests/DateTimeExtensionsTests.csproj" />
+  <Project Path="DateTimeExtensions.Tests/DateTimeExtensions.Tests.csproj" />
 </Solution>
